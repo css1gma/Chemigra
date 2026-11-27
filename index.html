@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>СВОЯ ИГРА: АЛКИНЫ</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1a1a;
+    color: #f0f0f0;
+    font-family: "Courier New", monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background-image: 
+      linear-gradient(0deg, transparent 24%, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.03) 26%, transparent 27%, transparent 74%, rgba(255,255,255,0.03) 75%, rgba(255,255,255,0.03) 76%, transparent 77%),
+      linear-gradient(90deg, transparent 24%, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.03) 26%, transparent 27%, transparent 74%, rgba(255,255,255,0.03) 75%, rgba(255,255,255,0.03) 76%, transparent 77%);
+    background-size: 50px 50px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 6vw, 56px);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    text-align: center;
+    margin-bottom: 10px;
+    color: #ffd400;
+    text-shadow: 4px 4px 0 #000, 8px 8px 0 #444;
+    border: 4px solid #ffd400;
+    padding: 15px;
+    background: #111;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 14px;
+    letter-spacing: 6px;
+    color: #888;
+    margin-bottom: 25px;
+    text-transform: uppercase;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .cell {
+    background: #2b2b2b;
+    border: 4px solid #000;
+    box-shadow: 6px 6px 0 #000, inset -3px -3px 0 #1a1a1a;
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px;
+    font-weight: 900;
+    cursor: default;
+    transition: transform 0.1s;
+    user-select: none;
+  }
+
+  .category {
+    background: #ffd400;
+    color: #111;
+    font-size: clamp(10px, 1.4vw, 15px);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 6px 6px 0 #000;
+    cursor: default;
+  }
+
+  .question {
+    color: #ffd400;
+    font-size: clamp(18px, 2.5vw, 30px);
+    cursor: pointer;
+    background: #222;
+  }
+
+  .question:hover:not(.answered) {
+    background: #ffd400;
+    color: #111;
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 #000;
+  }
+
+  .question.answered {
+    background: #111;
+    color: #333;
+    cursor: default;
+    box-shadow: 2px 2px 0 #000;
+    text-decoration: line-through;
+  }
+
+  /* Модальное окно */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .overlay.active { display: flex; }
+
+  .modal {
+    background: #1a1a1a;
+    border: 6px solid #ffd400;
+    box-shadow: 12px 12px 0 #000;
+    max-width: 750px;
+    width: 100%;
+    padding: 30px;
+    animation: pop 0.15s ease-out;
+  }
+
+  @keyframes pop {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .modal-points {
+    color: #ffd400;
+    font-size: 16px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 15px;
+    border-bottom: 3px solid #ffd400;
+    padding-bottom: 10px;
+  }
+
+  .modal-question {
+    font-size: clamp(16px, 2.5vw, 22px);
+    line-height: 1.5;
+    margin-bottom: 20px;
+    color: #f0f0f0;
+  }
+
+  .modal-answer {
+    display: none;
+    background: #2b2b2b;
+    border-left: 6px solid #ffd400;
+    padding: 15px;
+    font-size: clamp(15px, 2vw, 19px);
+    margin-bottom: 20px;
+    color: #ffd400;
+    font-weight: 900;
+  }
+
+  .modal-answer.show { display: block; }
+
+  .btn {
+    background: #ffd400;
+    color: #111;
+    border: 4px solid #000;
+    box-shadow: 5px 5px 0 #000;
+    padding: 12px 20px;
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.1s;
+    margin-right: 10px;
+    margin-top: 5px;
+  }
+
+  .btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 #000;
+  }
+
+  .btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 #000;
+  }
+
+  .btn.secondary {
+    background: #2b2b2b;
+    color: #ffd400;
+  }
+
+  .score-bar {
+    text-align: center;
+    margin-top: 30px;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: #888;
+    text-transform: uppercase;
+  }
+
+  .score-bar span {
+    color: #ffd400;
+    font-weight: 900;
+    font-size: 24px;
+  }
+
+  @media (max-width: 600px) {
+    .board { gap: 5px; }
+    .cell { min-height: 60px; border-width: 2px; box-shadow: 3px 3px 0 #000; }
+    .modal { padding: 20px; }
+    h1 { letter-spacing: 1px; padding: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Своя игра</h1>
+<div class="subtitle">Химия • 10 класс • Алкины</div>
+
+<div class="board" id="board"></div>
+
+<div class="score-bar">Счёт: <span id="score">0</span></div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-points" id="mPoints"></div>
+    <div class="modal-question" id="mQuestion"></div>
+    <div class="modal-answer" id="mAnswer"></div>
+    <div>
+      <button class="btn" id="btnAnswer">Показать ответ</button>
+      <button class="btn secondary" id="btnRight">✔ Верно</button>
+      <button class="btn secondary" id="btnWrong">✘ Неверно</button>
+      <button class="btn secondary" id="btnClose">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  {
+    category: "СТРОЕНИЕ",
+    questions: [
+      { pts: 100, q: "Какая гибридизация атомов углерода при тройной связи в алкинах?", a: "sp-гибридизация" },
+      { pts: 200, q: "Какой угол между связями C–C≡C в молекуле ацетилена?", a: "180° (линейное строение)" },
+      { pts: 300, q: "Сколько σ- и π-связей в молекуле ацетилена C₂H₂?", a: "3 σ-связи и 2 π-связи" },
+      { pts: 400, q: "Почему длина связи C≡C (0,120 нм) меньше, чем C=C (0,134 нм)?", a: "Тройная связь прочнее и короче: три пары электронов сильнее стягивают ядра углерода" },
+      { pts: 500, q: "Объясните, почему алкины с концевой тройной связью проявляют слабые кислотные свойства?", a: "sp-гибридизованный атом углерода сильнее удерживает электроны, связь C–H поляризуется, H⁺ легко отщепляется (pKa ≈ 25)" }
+    ]
+  },
+  {
+    category: "НОМЕНКЛАТУРА",
+    questions: [
+      { pts: 100, q: "Назовите простейший алкин (C₂H₂).", a: "Ацетилен (этин)" },
+      { pts: 200, q: "Как называется соединение CH₃–C≡CH?", a: "Пропин (метилацетилен)" },
+      { pts: 300, q: "Дайте название: CH₃–CH₂–C≡C–CH₃", a: "Пент-2-ин" },
+      { pts: 400, q: "Назовите вещество: CH≡C–CH(CH₃)–CH₃", a: "3-метилбут-1-ин" },
+      { pts: 500, q: "Назовите по систематической номенклатуре: (CH₃)₃C–C≡CH", a: "3,3-диметилбут-1-ин" }
+    ]
+  },
+  {
+    category: "ИЗОМЕРИЯ",
+    questions: [
+      { pts: 100, q: "Какой вид изомерии характерен для алкинов начиная с C₄H₆?", a: "Изомерия положения тройной связи и углеродного скелета" },
+      { pts: 200, q: "Напишите изомер бутина, где тройная связь у второго атома углерода.", a: "CH₃–C≡C–CH₃ (бут-2-ин)" },
+      { pts: 300, q: "Существует ли для алкинов цис-транс-изомерия? Объясните.", a: "Нет, так как тройная связь линейна и вращение невозможно — геометрическая изомерия отсутствует" },
+      { pts: 400, q: "Сколько структурных изомеров у вещества C₅H₈ с одной тройной связью?", a: "Три: пентин-1, пентин-2, 3-метилбут-1-ин" },
+      { pts: 500, q: "Какое соединение является межклассовым изомером пропина C₃H₄?", a: "Пропадиен (аллен) CH₂=C=CH₂ — относится к диенам" }
+    ]
+  },
+  {
+    category: "СВОЙСТВА",
+    questions: [
+      { pts: 100, q: "Каковы агрегатные состояния алкинов при нормальных условиях?", a: "C₂–C₄ — газы, C₅–C₁₆ — жидкости, высшие — твёрдые вещества" },
+      { pts: 200, q: "Растворимы ли алкины в воде?", a: "Практически нерастворимы, но хорошо растворяются в органических растворителях" },
+      { pts: 300, q: "Какой качественной реакцией можно обнаружить концевую тройную связь?", a: "Реакция с аммиачным раствором оксида серебра(I) — выпадает осадок ацетиленида серебра" },
+      { pts: 400, q: "Почему ацетилен взрывоопасен при сжатии?", a: "При сжатии ацетилен разлагается с выделением теплоты (экзотермично), поэтому хранят в баллонах с пористой массой и ацетоном" },
+      { pts: 500, q: "Сравните температуры кипения алканов, алкенов и алкинов с одинаковым числом атомов углерода.", a: "У алкинов выше, чем у алкенов и алканов — из-за большей поляризуемости и плотности упаковки молекул" }
+    ]
+  },
+  {
+    category: "РЕАКЦИИ",
+    questions: [
+      { pts: 100, q: "Какая реакция характерна для алкинов с бромной водой?", a: "Обесцвечивание бромной воды — реакция присоединения брома по тройной связи" },
+      { pts: 200, q: "Напишите реакцию гидрирования ацетилена до этана (условия).", a: "C₂H₂ + 2H₂ → C₂H₆ (катализатор Ni/Pt, нагревание)" },
+      { pts: 300, q: "Как из ацетилена получить уксусный альдегид (реакция Кучерова)?", a: "C₂H₂ + H₂O → CH₃CHO (катализатор HgSO₄, H₂SO₄)" },
+      { pts: 400, q: "Напишите реакцию тримеризации ацетилена и назовите продукт.", a: "3C₂H₂ → C₆H₆ (бензол), катализатор — активированный уголь, t°≈600°C" },
+      { pts: 500, q: "Как из ацетилена получить винилацетилен и затем хлоропрен?", a: "2C₂H₂ → CH≡C–CH=CH₂ (винилацетилен, CuCl, NH₄Cl); далее +HCl → хлоропрен CH₂=C(Cl)–CH=CH₂" }
+    ]
+  }
+];
+
+const board = document.getElementById('board');
+const overlay = document.getElementById('overlay');
+const mPoints = document.getElementById('mPoints');
+const mQuestion = document.getElementById('mQuestion');
+const mAnswer = document.getElementById('mAnswer');
+const scoreEl = document.getElementById('score');
+
+let score = 0;
+let currentCell = null;
+
+function buildBoard() {
+  // Категории
+  DATA.forEach(cat => {
+    const c = document.createElement('div');
+    c.className = 'cell category';
+    c.textContent = cat.category;
+    board.appendChild(c);
+  });
+
+  // Вопросы по строкам (уровням)
+  for (let row = 0; row < 5; row++) {
+    DATA.forEach((cat, ci) => {
+      const q = cat.questions[row];
+      const cell = document.createElement('div');
+      cell.className = 'cell question';
+      cell.textContent = q.pts;
+      cell.dataset.cat = ci;
+      cell.dataset.row = row;
+      cell.addEventListener('click', () => openQuestion(cell, cat.category, q));
+      board.appendChild(cell);
+    });
+  }
+}
+
+function openQuestion(cell, category, q) {
+  if (cell.classList.contains('answered')) return;
+  currentCell = cell;
+  mPoints.textContent = `${category} • ${q.pts} баллов`;
+  mQuestion.textContent = q.q;
+  mAnswer.textContent = q.a;
+  mAnswer.classList.remove('show');
+  overlay.classList.add('active');
+}
+
+document.getElementById('btnAnswer').addEventListener('click', () => {
+  mAnswer.classList.add('show');
+});
+
+document.getElementById('btnRight').addEventListener('click', () => {
+  if (currentCell) {
+    score += parseInt(currentCell.textContent);
+    scoreEl.textContent = score;
+    currentCell.classList.add('answered');
+  }
+  closeModal();
+});
+
+document.getElementById('btnWrong').addEventListener('click', () => {
+  if (currentCell) currentCell.classList.add('answered');
+  closeModal();
+});
+
+document.getElementById('btnClose').addEventListener('click', closeModal);
+
+function closeModal() {
+  overlay.classList.remove('active');
+  currentCell = null;
+}
+
+// Закрытие по клику на фон
+overlay.addEventListener('click', (e) => {
+  if (e.target === overlay) closeModal();
+});
+
+buildBoard();
+</script>
+</body>
+</html>
